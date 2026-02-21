@@ -1,2 +1,2 @@
-- [] A better hierarchy for accounts/keys: account -> key -> bucket. To limit repetition of keys insertion for every bucket addition from the same provider account
-- [] Insert the tool to the PATH for easier usage
+- [ ] A better hierarchy for accounts/keys: account -> key -> bucket. To limit repetition of keys insertion for every bucket addition from the same provider account
+- [ ] Insert the tool to the PATH for easier usage

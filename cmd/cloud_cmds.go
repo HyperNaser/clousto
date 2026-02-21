@@ -16,7 +16,14 @@ var downloadCmd = &cobra.Command{
 	Run:   runDownload,
 }
 
+var listCmd = &cobra.Command{
+	Use:   "list",
+	Short: "Lists the files in the bucket prefixed with the prefix if provided",
+	Run:   runList,
+}
+
 func init() {
 	rootCmd.AddCommand(uploadCmd)
 	rootCmd.AddCommand(downloadCmd)
+	rootCmd.AddCommand(listCmd)
 }

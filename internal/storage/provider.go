@@ -5,6 +5,7 @@ import "context"
 
 type Provider interface {
 	Upload(ctx context.Context, bucket, remotePath, localPath string) error
+	Download(ctx context.Context, bucket, remotePath, localPath string) error
 	Delete(ctx context.Context, bucket, remotePath string) error
 	List(ctx context.Context, bucket, prefix string) ([]string, error)
 }

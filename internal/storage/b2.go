@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -101,7 +102,18 @@ func (b *B2Provider) Download(ctx context.Context, bucket, remotePath, localPath
 		}
 	}()
 
-	f, err := os.Create(localPath)
+	destPath := localPath
+	fi, statErr := os.Stat(localPath)
+	if (statErr == nil && fi.IsDir()) || strings.HasSuffix(localPath, "/") || localPath == "." {
+		fileName := filepath.Base(remotePath)
+		destPath = filepath.Join(localPath, fileName)
+	}
+
+	if err := os.MkdirAll(filepath.Dir(destPath), 0o755); err != nil {
+		return err
+	}
+
+	f, err := os.Create(destPath)
 	if err != nil {
 		return err
 	}

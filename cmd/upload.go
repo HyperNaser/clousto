@@ -46,18 +46,16 @@ func runUpload(cmd *cobra.Command, args []string) {
 
 	if !fileInfo.IsDir() {
 		fileName := filepath.Base(localPath)
-		remoteKey := filepath.Join(destPath, fileName)
-
-		remoteKey = filepath.ToSlash(remoteKey)
+		remoteKey := filepath.ToSlash(filepath.Join(destPath, fileName))
 
 		fmt.Printf("Uploading %s to %s...\n", localPath, alias)
 
-		err = prov.Upload(context.Background(), account["bucket"], remoteKey, localPath)
+		err = prov.Upload(context.Background(), bucket, remoteKey, localPath)
 		if err != nil {
 			log.Fatalf("Upload failed: %v", err)
 		}
 
-		fmt.Printf("Successfully uploaded to %s/%s\n", account["bucket"], remoteKey)
+		fmt.Printf("Successfully uploaded to %s/%s\n", bucket, remoteKey)
 	} else {
 		fmt.Printf("Uploading contents of %s to %s...\n", localPath, alias)
 

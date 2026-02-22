@@ -22,8 +22,16 @@ var listCmd = &cobra.Command{
 	Run:   runList,
 }
 
+var deleteCmd = &cobra.Command{
+	Use:   "delete [remote-path]",
+	Short: "Deletes a file from the given bucket if found",
+	Args:  cobra.ExactArgs(1),
+	Run:   runDelete,
+}
+
 func init() {
 	rootCmd.AddCommand(uploadCmd)
 	rootCmd.AddCommand(downloadCmd)
+	rootCmd.AddCommand(deleteCmd)
 	rootCmd.AddCommand(listCmd)
 }

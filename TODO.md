@@ -3,3 +3,4 @@
 - [ ] Better storage security for the accounts
 - [ ] Implement delete of a file or files in bucket
 - [ ] Use concurrency features of Go to make the upload happen faster
+- [ ] Improve the delete function by making it interactive (TUI)

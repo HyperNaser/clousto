@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 
 	"clousto/internal/storage"
@@ -14,12 +15,11 @@ import (
 
 func runUpload(cmd *cobra.Command, args []string) {
 	localPath := args[0]
-	destPath := args[1]
 
-	fileName := filepath.Base(localPath)
-	remoteKey := filepath.Join(destPath, fileName)
-
-	remoteKey = filepath.ToSlash(remoteKey)
+	destPath := ""
+	if len(args) > 1 {
+		destPath = args[1]
+	}
 
 	alias, _ := cmd.Flags().GetString("to")
 
@@ -32,19 +32,61 @@ func runUpload(cmd *cobra.Command, args []string) {
 		log.Fatalf("Configuration error: %v", err)
 	}
 
-	fmt.Printf("Uploading %s to %s...\n", localPath, alias)
-
 	account := viper.GetStringMapString("accounts." + alias)
 	if len(account) == 0 {
 		log.Fatalf("account %s not found", alias)
 	}
 
-	err = prov.Upload(context.Background(), account["bucket"], remoteKey, localPath)
+	fileInfo, err := os.Stat(localPath)
 	if err != nil {
-		log.Fatalf("Upload failed: %v", err)
+		log.Fatalf("Error reading path: %v", err)
 	}
 
-	fmt.Printf("Successfully uploaded to %s/%s\n", account["bucket"], remoteKey)
+	bucket := account["bucket"]
+
+	if !fileInfo.IsDir() {
+		fileName := filepath.Base(localPath)
+		remoteKey := filepath.Join(destPath, fileName)
+
+		remoteKey = filepath.ToSlash(remoteKey)
+
+		fmt.Printf("Uploading %s to %s...\n", localPath, alias)
+
+		err = prov.Upload(context.Background(), account["bucket"], remoteKey, localPath)
+		if err != nil {
+			log.Fatalf("Upload failed: %v", err)
+		}
+
+		fmt.Printf("Successfully uploaded to %s/%s\n", account["bucket"], remoteKey)
+	} else {
+		fmt.Printf("Uploading contents of %s to %s...\n", localPath, alias)
+
+		err = filepath.WalkDir(localPath, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+
+			if d.IsDir() {
+				return nil
+			}
+
+			relPath, _ := filepath.Rel(localPath, path)
+			basePath := filepath.Base(localPath)
+			remoteKey := filepath.ToSlash(filepath.Join(destPath, basePath, relPath))
+
+			fmt.Printf("  -> Uploading %s...\n", relPath)
+			uploadErr := prov.Upload(context.Background(), bucket, remoteKey, path)
+
+			if uploadErr != nil {
+				fmt.Printf("Failed to upload %s: %v\n", relPath, uploadErr)
+			}
+
+			return nil
+		})
+		if err != nil {
+			log.Fatalf("Directory upload error: %v", err)
+		}
+	}
 }
 
 func init() {

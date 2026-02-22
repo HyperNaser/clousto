@@ -5,7 +5,7 @@ import "github.com/spf13/cobra"
 var uploadCmd = &cobra.Command{
 	Use:   "upload [file-path] [remote-path]",
 	Short: "Upload a file to a remote bucket",
-	Args:  cobra.ExactArgs(2),
+	Args:  cobra.ExactArgs(1),
 	Run:   runUpload,
 }
 

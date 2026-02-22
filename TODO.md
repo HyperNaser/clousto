@@ -1,2 +1,5 @@
 - [ ] A better hierarchy for accounts/keys: account -> key -> bucket. To limit repetition of keys insertion for every bucket addition from the same provider account
 - [ ] Insert the tool to the PATH for easier usage
+- [ ] Better storage security for the accounts
+- [ ] Implement delete of a file or files in bucket
+- [ ] Use concurrency features of Go to make the upload happen faster

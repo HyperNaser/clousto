@@ -11,11 +11,14 @@ import (
 	"github.com/spf13/viper"
 )
 
+var version = "dev"
+
 var rootCmd = &cobra.Command{
-	Use:   "./clousto",
+	Use:   "clousto",
 	Short: "A tool for seamlessly interacting with different cloud storage providers",
 	Long: `The tool allows you to easily upload and download your files and content from the cloud without knowledge of where the content is.
 You can have multiple cloud providers linked combining their storage into one unified interface for ease of use`,
+	Version: version,
 }
 
 func Execute() {

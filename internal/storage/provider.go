@@ -10,7 +10,7 @@ import (
 type Provider interface {
 	UploadFile(ctx context.Context, bucket, remotePath, localPath string) error
 	UploadDir(ctx context.Context, bucket, remotePrefix, localDir string) (*transfermanager.UploadDirectoryOutput, error)
-	Download(ctx context.Context, bucket, remotePath, localPath string) error
+	DownloadFile(ctx context.Context, bucket, remotePath, localPath string) error
 	Delete(ctx context.Context, bucket, remotePrefix string, dryRun bool) ([]string, error)
 	List(ctx context.Context, bucket, prefix string) ([]string, error)
 }

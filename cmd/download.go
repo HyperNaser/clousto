@@ -34,7 +34,7 @@ func runDownload(cmd *cobra.Command, args []string) {
 		log.Fatalf("account %s not found", alias)
 	}
 
-	err = prov.Download(context.Background(), account["bucket"], targetPath, localPath)
+	err = prov.DownloadFile(context.Background(), account["bucket"], targetPath, localPath)
 	if err != nil {
 		log.Fatalf("Download failed: %v", err)
 	}

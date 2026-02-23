@@ -3,7 +3,6 @@ package storage
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -161,23 +160,7 @@ func (b *B2Provider) List(ctx context.Context, bucket, prefix string) ([]string,
 	return filenames, nil
 }
 
-func (b *B2Provider) Download(ctx context.Context, bucket, remotePath, localPath string) (err error) {
-	output, err := b.client.GetObject(
-		ctx, &s3.GetObjectInput{
-			Bucket: aws.String(bucket),
-			Key:    aws.String(remotePath),
-		})
-	if err != nil {
-		return err
-	}
-
-	defer func() {
-		closeErr := output.Body.Close()
-		if err == nil {
-			err = closeErr
-		}
-	}()
-
+func (b *B2Provider) DownloadFile(ctx context.Context, bucket, remotePath, localPath string) (err error) {
 	destPath := localPath
 	fi, statErr := os.Stat(localPath)
 	if (statErr == nil && fi.IsDir()) || strings.HasSuffix(localPath, "/") || localPath == "." {
@@ -189,18 +172,34 @@ func (b *B2Provider) Download(ctx context.Context, bucket, remotePath, localPath
 		return err
 	}
 
-	f, err := os.Create(destPath)
+	file, err := os.Create(destPath)
 	if err != nil {
 		return err
 	}
 
 	defer func() {
-		closeErr := f.Close()
+		closeErr := file.Close()
 		if err == nil {
 			err = closeErr
 		}
 	}()
 
-	_, err = io.Copy(f, output.Body)
+	_, err = b.transferManagerClient.DownloadObject(
+		ctx, &transfermanager.DownloadObjectInput{
+			Bucket:   aws.String(bucket),
+			Key:      aws.String(remotePath),
+			WriterAt: file,
+		})
+
 	return err
 }
+
+// func (b *B2Provider) DownloadDir(ctx context.Context, bucket, remotePath, localPath string) (err error) {
+// 	_, err = b.transferManagerClient.DownloadDirectory(
+// 		ctx, &transfermanager.DownloadDirectoryInput{
+// 			Bucket:   aws.String(bucket),
+// 			Destination: aws.String(localPath),
+// 			KeyPrefix: aws.String(remotePath),
+// 		})
+// 	return err
+// }

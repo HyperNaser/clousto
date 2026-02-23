@@ -5,3 +5,4 @@
 - [ ] Improve the delete function by making it interactive (TUI)
 - [ ] Choice for compression before upload
 - [ ] File deletion prefix logic deletes literally anything prefixed with the prefix (confusion source)
+- [ ] File directory download

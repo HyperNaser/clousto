@@ -63,10 +63,7 @@ func runUpload(cmd *cobra.Command, args []string) {
 	} else {
 		fmt.Printf("Uploading contents of %s to %s...\n", localPath, alias)
 
-		destPath = filepath.Join(filepath.Base(localPath), destPath)
-		if destPath != "" && !strings.HasSuffix(destPath, "/") {
-			destPath += "/"
-		}
+		destPath = filepath.Join(destPath, filepath.Base(localPath))
 
 		output, err := prov.UploadDir(context.Background(), bucket, destPath, localPath)
 		if err != nil {

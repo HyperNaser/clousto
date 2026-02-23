@@ -2,5 +2,6 @@
 - [ ] Automatically insert the tool to the PATH for easier usage
 - [ ] Better storage security for the accounts
 - [x] Implement delete of a file or files in bucket
-- [ ] Use concurrency features of Go to make the upload happen faster
 - [ ] Improve the delete function by making it interactive (TUI)
+- [ ] Choice for compression before upload
+- [ ] File deletion prefix logic deletes literally anything prefixed with the prefix (confusion source)

@@ -11,12 +11,14 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 type B2Provider struct {
-	client *s3.Client
+	client                *s3.Client
+	transferManagerClient *transfermanager.Client
 }
 
 func NewB2Provider(keyID, appKey, endpoint string) *B2Provider {
@@ -37,10 +39,34 @@ func NewB2Provider(keyID, appKey, endpoint string) *B2Provider {
 		o.BaseEndpoint = aws.String(endpoint)
 	})
 
-	return &B2Provider{client: s3Client}
+	transferManagerClient := transfermanager.New(s3Client)
+
+	return &B2Provider{client: s3Client, transferManagerClient: transferManagerClient}
 }
 
-func (b *B2Provider) Upload(ctx context.Context, bucket, remotePath, localPath string) (err error) {
+type uploadLogger struct{}
+
+func (l *uploadLogger) UpdateRequest(input *transfermanager.UploadObjectInput) {
+	if input.Key != nil {
+		fmt.Printf("  -> Uploading: %s\n", *input.Key)
+	}
+}
+
+func (b *B2Provider) UploadDir(ctx context.Context, bucket, remotePrefix, localDir string) (*transfermanager.UploadDirectoryOutput, error) {
+	input := &transfermanager.UploadDirectoryInput{
+		Bucket:    aws.String(bucket),
+		Recursive: aws.Bool(true),
+		Source:    aws.String(localDir),
+		KeyPrefix: aws.String(remotePrefix),
+		Callback:  &uploadLogger{},
+	}
+
+	output, err := b.transferManagerClient.UploadDirectory(ctx, input)
+
+	return output, err
+}
+
+func (b *B2Provider) UploadFile(ctx context.Context, bucket, remotePath, localPath string) (err error) {
 	file, err := os.Open(localPath)
 	if err != nil {
 		return err
@@ -53,7 +79,7 @@ func (b *B2Provider) Upload(ctx context.Context, bucket, remotePath, localPath s
 		}
 	}()
 
-	_, err = b.client.PutObject(ctx, &s3.PutObjectInput{
+	_, err = b.transferManagerClient.UploadObject(ctx, &transfermanager.UploadObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(remotePath),
 		Body:   file,

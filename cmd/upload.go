@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"clousto/internal/storage"
 
@@ -19,6 +20,9 @@ func runUpload(cmd *cobra.Command, args []string) {
 	destPath := ""
 	if len(args) > 1 {
 		destPath = args[1]
+		if destPath != "" && !strings.HasSuffix(destPath, "/") {
+			destPath += "/"
+		}
 	}
 
 	alias, _ := cmd.Flags().GetString("to")
@@ -50,7 +54,7 @@ func runUpload(cmd *cobra.Command, args []string) {
 
 		fmt.Printf("Uploading %s to %s...\n", localPath, alias)
 
-		err = prov.Upload(context.Background(), bucket, remoteKey, localPath)
+		err = prov.UploadFile(context.Background(), bucket, remoteKey, localPath)
 		if err != nil {
 			log.Fatalf("Upload failed: %v", err)
 		}
@@ -59,30 +63,24 @@ func runUpload(cmd *cobra.Command, args []string) {
 	} else {
 		fmt.Printf("Uploading contents of %s to %s...\n", localPath, alias)
 
-		err = filepath.WalkDir(localPath, func(path string, d os.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
+		destPath = filepath.Join(filepath.Base(localPath), destPath)
+		if destPath != "" && !strings.HasSuffix(destPath, "/") {
+			destPath += "/"
+		}
 
-			if d.IsDir() {
-				return nil
-			}
-
-			relPath, _ := filepath.Rel(localPath, path)
-			basePath := filepath.Base(localPath)
-			remoteKey := filepath.ToSlash(filepath.Join(destPath, basePath, relPath))
-
-			fmt.Printf("  -> Uploading %s...\n", relPath)
-			uploadErr := prov.Upload(context.Background(), bucket, remoteKey, path)
-
-			if uploadErr != nil {
-				fmt.Printf("Failed to upload %s: %v\n", relPath, uploadErr)
-			}
-
-			return nil
-		})
+		output, err := prov.UploadDir(context.Background(), bucket, destPath, localPath)
 		if err != nil {
-			log.Fatalf("Directory upload error: %v", err)
+			fmt.Println("Upload failed")
+		}
+
+		if output.ObjectsUploaded > 0 {
+			fmt.Printf("Uploaded %d files\n", output.ObjectsUploaded)
+		} else {
+			fmt.Println("No files uploaded")
+		}
+
+		if output.ObjectsFailed > 0 {
+			fmt.Printf("%d files failed to upload\n", output.ObjectsFailed)
 		}
 	}
 }

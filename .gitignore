@@ -1,6 +1,7 @@
 clousto
 clousto.exe
 main
+ignore*
 
 .cloudkeys
 .clousto.yaml

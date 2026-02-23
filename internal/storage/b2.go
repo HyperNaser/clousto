@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 type B2Provider struct {
@@ -60,12 +62,60 @@ func (b *B2Provider) Upload(ctx context.Context, bucket, remotePath, localPath s
 	return err
 }
 
-func (b *B2Provider) Delete(ctx context.Context, bucket, remotePath string) error {
-	_, err := b.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+func (b *B2Provider) Delete(ctx context.Context, bucket, remotePrefix string, dryRun bool) ([]string, error) {
+	if dryRun {
+		return b.List(ctx, bucket, remotePrefix)
+	}
+
+	var deletedFiles []string
+
+	listReq := &s3.ListObjectsV2Input{
 		Bucket: aws.String(bucket),
-		Key:    aws.String(remotePath),
-	})
-	return err
+		Prefix: aws.String(remotePrefix),
+	}
+
+	paginator := s3.NewListObjectsV2Paginator(b.client, listReq)
+
+	for paginator.HasMorePages() {
+		page, err := paginator.NextPage(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to list objects: %w", err)
+		}
+
+		if len(page.Contents) == 0 {
+			continue
+		}
+
+		var objectIds []types.ObjectIdentifier
+		for _, obj := range page.Contents {
+			objectIds = append(objectIds, types.ObjectIdentifier{
+				Key: obj.Key,
+			})
+		}
+
+		output, err := b.client.DeleteObjects(ctx, &s3.DeleteObjectsInput{
+			Bucket: aws.String(bucket),
+			Delete: &types.Delete{
+				Objects: objectIds,
+				Quiet:   aws.Bool(false),
+			},
+		})
+		if err != nil {
+			return deletedFiles, fmt.Errorf("failed to delete batch: %w", err)
+		}
+
+		for _, d := range output.Deleted {
+			deletedFiles = append(deletedFiles, *d.Key)
+		}
+
+		if len(output.Errors) > 0 {
+			for _, e := range output.Errors {
+				fmt.Printf("failed to delete %s: %s\n", *e.Key, *e.Message)
+			}
+		}
+	}
+
+	return deletedFiles, nil
 }
 
 func (b *B2Provider) List(ctx context.Context, bucket, prefix string) ([]string, error) {

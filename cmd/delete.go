@@ -12,7 +12,7 @@ import (
 )
 
 func runDelete(cmd *cobra.Command, args []string) {
-	remoteKey := args[0]
+	remotePrefix := args[0]
 
 	alias, _ := cmd.Flags().GetString("from")
 
@@ -32,16 +32,27 @@ func runDelete(cmd *cobra.Command, args []string) {
 
 	bucket := account["bucket"]
 
-	fmt.Printf("Deleting %s from %s...\n", remoteKey, alias)
+	fmt.Printf("Searching for files matching '%s' in %s...\n", remotePrefix, alias)
 
-	err = prov.Delete(context.Background(), bucket, remoteKey)
+	dryRun, _ := cmd.Flags().GetBool("dry-run")
+
+	deletedFiles, err := prov.Delete(context.Background(), bucket, remotePrefix, dryRun)
 	if err != nil {
 		log.Fatalf("Delete failed: %v", err)
 	}
 
-	fmt.Println("File deletion complete!")
+	if len(deletedFiles) == 0 {
+		fmt.Printf("No files found matching '%s'. Nothing was deleted.\n", remotePrefix)
+		return
+	}
+
+	fmt.Printf("Successfully deleted %d file(s):\n", len(deletedFiles))
+	for _, file := range deletedFiles {
+		fmt.Printf(" - %s\n", file)
+	}
 }
 
 func init() {
 	deleteCmd.Flags().StringP("from", "f", "", "The account alias (e.g., 'personal')")
+	deleteCmd.Flags().BoolP("dry-run", "d", false, "List files to be deleted without removing them")
 }
